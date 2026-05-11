@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,27 +46,39 @@ fun CalendarScreen(viewModel: CalendarViewModel) {
             if (appointments.isEmpty()) {
                 EmptyState()
             } else {
-                AppointmentList(appointments)
+                AppointmentList(
+                    appointments = appointments,
+                    onDelete = { viewModel.deleteAppointment(it) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun AppointmentList(appointments: List<Appointment>) {
+fun AppointmentList(
+    appointments: List<Appointment>,
+    onDelete: (Appointment) -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(appointments) { appointment ->
-            AppointmentItem(appointment)
+            AppointmentItem(
+                appointment = appointment,
+                onDelete = { onDelete(appointment) }
+            )
         }
     }
 }
 
 @Composable
-fun AppointmentItem(appointment: Appointment) {
+fun AppointmentItem(
+    appointment: Appointment,
+    onDelete: () -> Unit
+) {
     val sdf = SimpleDateFormat("MMM dd, yyyy - HH:mm", Locale.getDefault())
     val dateString = sdf.format(Date(appointment.startTime))
 
@@ -96,7 +109,7 @@ fun AppointmentItem(appointment: Appointment) {
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = appointment.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -111,6 +124,13 @@ fun AppointmentItem(appointment: Appointment) {
                     text = "With: ${appointment.attendeeName}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Rounded.Delete,
+                    contentDescription = "Delete Appointment",
+                    tint = MaterialTheme.colorScheme.error
                 )
             }
         }

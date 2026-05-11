@@ -25,6 +25,7 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleScreen(viewModel: ScheduleViewModel) {
+    val availability by viewModel.availability.collectAsState()
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = System.currentTimeMillis()
     )
@@ -32,8 +33,43 @@ fun ScheduleScreen(viewModel: ScheduleViewModel) {
     var attendeeName by remember { mutableStateOf("") }
     var attendeeEmail by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
+    var showUnavailableDialog by remember { mutableStateOf(false) }
+    var showSuccessDialog by remember { mutableStateOf(false) }
 
     val timeSlots = listOf("09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00")
+
+    if (showUnavailableDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnavailableDialog = false },
+            title = { Text("Day Unavailable") },
+            text = { Text("The selected date is outside of the available working hours. Please choose another day.") },
+            confirmButton = {
+                TextButton(onClick = { showUnavailableDialog = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
+    if (showSuccessDialog) {
+        AlertDialog(
+            onDismissRequest = { showSuccessDialog = false },
+            title = { Text("Success") },
+            text = { Text("Appointment booked successfully!") },
+            confirmButton = {
+                TextButton(onClick = { 
+                    showSuccessDialog = false 
+                    // Optional: Reset fields here
+                    title = ""
+                    attendeeName = ""
+                    attendeeEmail = ""
+                    selectedTimeSlot = null
+                }) {
+                    Text("Great")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -101,24 +137,29 @@ fun ScheduleScreen(viewModel: ScheduleViewModel) {
             Button(
                 onClick = {
                     val date = datePickerState.selectedDateMillis ?: System.currentTimeMillis()
-                    val timeParts = selectedTimeSlot?.split(":") ?: listOf("09", "00")
-                    val calendar = Calendar.getInstance().apply {
-                        timeInMillis = date
-                        set(Calendar.HOUR_OF_DAY, timeParts[0].toInt())
-                        set(Calendar.MINUTE, timeParts[1].toInt())
-                    }
-                    val start = calendar.timeInMillis
-                    val end = start + 3600000 // 1 hour later
+                    
+                    if (!viewModel.isDateAvailable(date)) {
+                        showUnavailableDialog = true
+                    } else {
+                        val timeParts = selectedTimeSlot?.split(":") ?: listOf("09", "00")
+                        val calendar = Calendar.getInstance().apply {
+                            timeInMillis = date
+                            set(Calendar.HOUR_OF_DAY, timeParts[0].toInt())
+                            set(Calendar.MINUTE, timeParts[1].toInt())
+                        }
+                        val start = calendar.timeInMillis
+                        val end = start + 3600000 // 1 hour later
 
-                    viewModel.bookAppointment(
-                        title = title,
-                        description = "Scheduled via App",
-                        startTime = start,
-                        endTime = end,
-                        attendeeName = attendeeName,
-                        attendeeEmail = attendeeEmail
-                    )
-                    // Reset fields or navigate
+                        viewModel.bookAppointment(
+                            title = title,
+                            description = "Scheduled via App",
+                            startTime = start,
+                            endTime = end,
+                            attendeeName = attendeeName,
+                            attendeeEmail = attendeeEmail
+                        )
+                        showSuccessDialog = true
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
